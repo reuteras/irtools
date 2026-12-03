@@ -8,8 +8,7 @@ RUN apt-get update && \
     apt-get -y install --no-install-recommends \
         git \
         python-is-python3 \
-        python3-pip \
-        libssl-dev && \
+        python3-pip && \
     git clone https://github.com/Neo23x0/Loki.git && \
     cd Loki && \
     chmod a+x loki.py && \
