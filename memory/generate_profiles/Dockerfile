@@ -1,6 +1,6 @@
 # Build dwarf2json with a current Go (static binary), so the image does not
 # ship the distro's older Go toolchain and its stdlib vulnerabilities.
-FROM golang:1.27.5-trixie@sha256:523e75d7317f946a01ec5c2be132f9b54a7440a23c82cc1c05410652921e8001 AS dwarf2json
+FROM golang:1.27.5-trixie@sha256:0927a69e8e51ee2a7c8a9eebd81faf0dc9b363f3192a7e84f8c9b41635565f3c AS dwarf2json
 # hadolint ignore=DL3003
 RUN git clone https://github.com/volatilityfoundation/dwarf2json /src/dwarf2json && \
     cd /src/dwarf2json && \
