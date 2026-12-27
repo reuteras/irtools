@@ -1,5 +1,7 @@
 # irtools
 
+<img src="assets/logo.png" alt="irtools icon" width="96">
+
 Tools for incident response investigations. Below are tools for different usecases.
 
 ## Cobalt Strike

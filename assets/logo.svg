@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>irtools</title>
+  <rect width="512" height="512" fill="#23272f"/>
+  <path d="M152 344 V256 A104 104 0 0 1 360 256 V344 Z" fill="#e4572e"/>
+  <rect x="112" y="344" width="288" height="72" rx="14" fill="#ffffff"/>
+  <path d="M256 72 V108 M108 128 L136 154 M404 128 L376 154 M64 256 H96 M448 256 H416" fill="none" stroke="#f5b83d" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
