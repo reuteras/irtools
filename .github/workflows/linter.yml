@@ -72,12 +72,38 @@ jobs:
           enable-cache: false
       - run: uv run --locked --project urlscan pytest tests
 
+  # Catches submodule updates that build but break Loki or its rules.
+  # signature-base updates are auto-merged once this passes.
+  loki:
+    name: Loki scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: true
+      - name: Build image
+        run: docker build --pull -t loki loki
+      - name: Run a Loki scan
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/evidence"
+          echo "clean file" > "$RUNNER_TEMP/evidence/file.txt"
+          docker run --rm -v "$RUNNER_TEMP/evidence:/evidences:ro" \
+            loki -p /evidences --noprocscan --dontwait 2>&1 |
+            tee "$RUNNER_TEMP/loki.log"
+          grep -E "Initialized [1-9][0-9]* Yara rules" "$RUNNER_TEMP/loki.log"
+          grep -F "Results: 0 alerts" "$RUNNER_TEMP/loki.log"
+
   # The required check (ruleset required-checks) that Dependabot auto-merge
   # waits for; see dev-docs docs/github.md.
   checks-passed:
     name: Checks passed
     if: always()
-    needs: [build, test]
+    needs: [build, test, loki]
     runs-on: ubuntu-latest
     permissions: {}
     steps:

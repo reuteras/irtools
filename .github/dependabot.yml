@@ -61,7 +61,8 @@ updates:
     cooldown:
       default-days: 7
 
-  # Loki, signature-base, dwarf2json and volatility
+  # Loki, signature-base, dwarf2json and volatility. No group, so that
+  # signature-base (auto-merged) stays apart from the rest (reviewed by hand)
   - package-ecosystem: "gitsubmodule"
     directory: "/"
     schedule:
