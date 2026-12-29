@@ -2,6 +2,12 @@
 
 Scripts and configuration to use zeek with [Rita](https://github.com/activecm/rita) and [zeek2es](https://github.com/corelight/zeek2es).
 
+## Requirements
+
+Docker with Compose v2. [Zeek](https://zeek.org/) runs in the official image, and capinfos, mergecap and tshark in a small image built from [tshark](tshark/Dockerfile). The versions are set in [docker-compose-tools.yml](docker-compose-tools.yml). Images are downloaded or built the first time they are used, or with:
+
+    make image-pull
+
 ## Usage - Zeek
 
 Generate [Zeek](https://zeek.org/) logs in one of two ways. Either copy pcap to the *pcap* subdirectory. Then run
@@ -11,6 +17,8 @@ Generate [Zeek](https://zeek.org/) logs in one of two ways. Either copy pcap to 
 If you have pcaps in other places and don't want to copy them you can run:
 
     ./bin/process-pcaps.sh <path to pcaps>
+
+This creates separate logs for each pcap, named after the time (UTC) of its first packet.
 
 If you already have Zeek logs just copy them to a directory named *output* in this directory.
 

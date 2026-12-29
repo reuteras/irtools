@@ -23,6 +23,7 @@ updates:
     directories:
       - "/loki"
       - "/memory/generate_profiles"
+      - "/network/tshark"
     schedule:
       interval: "daily"
     cooldown:
@@ -78,7 +79,8 @@ updates:
       interval: "daily"
     cooldown:
       default-days: 7
-    # Patch/minor only: RITA needs mongo 4.2, and Elastic 7.17 -> 9 is a migration
+    # Patch/minor only: RITA 4 needs mongo 4 (tested with 4.4), and Elastic
+    # 7.17 -> 9 is a migration
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
