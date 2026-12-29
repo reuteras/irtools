@@ -43,3 +43,7 @@ Screenshots are saved in `images`. Scans are `unlisted` by default. Use `--visib
 ```bash
 uv run --project urlscan pytest tests
 ```
+
+## Roadmap
+
+Planned work and ideas are in [ROADMAP.md](ROADMAP.md).
