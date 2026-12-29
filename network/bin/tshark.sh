@@ -1,22 +1,12 @@
 #!/bin/bash
+# Run capinfos and tshark protocol statistics on all files in pcap/.
 
-COUNT=$(find pcap -type f | wc -l | awk '{print $1}')
+# shellcheck source=network/bin/tools.sh
+source "$(dirname "${0}")/tools.sh"
 
-function run_container() {
-    for file in pcap/* ; do
-        outfile=$(echo "${file}" | sed -E "s#.*/##")
-        docker run --rm -v "${PWD}"/pcap:/pcap -v "${PWD}"/output:/output reuteras/container-alpine-network capinfos "${file}" > output/"${outfile}".capinfo
-        docker run --rm -v "${PWD}"/pcap:/pcap -v "${PWD}"/output:/output reuteras/container-alpine-network tshark -r "${file}" -q -z io,phs > output/"${outfile}".tshark-phs
-    done
-}
-
-
-if [[ ${COUNT} -ge 1 ]]; then
-    if docker images -a | grep -E ^reuteras/container-alpine-network > /dev/null 2>&1 ; then
-        run_container
-    else
-        echo "Download reuteras/container-alpine-network"
-        docker pull reuteras/container-alpine-network
-        run_container
-    fi
-fi
+for file in pcap/* ; do
+    [[ -f "${file}" ]] || continue
+    name=$(basename "${file}")
+    run_tshark "${PWD}/pcap" capinfos "/pcap/${name}" > output/"${name}".capinfo || exit 1
+    run_tshark "${PWD}/pcap" tshark -r "/pcap/${name}" -q -z io,phs > output/"${name}".tshark-phs || exit 1
+done

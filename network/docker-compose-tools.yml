@@ -1,0 +1,14 @@
+# Images for the command line tools that the scripts in bin/ and the Makefile
+# run. Kept in a compose file so that Dependabot updates the versions.
+name: irtools-network
+
+services:
+  zeek:
+    image: zeek/zeek:9.0.2
+    working_dir: /output
+
+  # capinfos, mergecap and tshark
+  tshark:
+    build: ./tshark
+    image: irtools/tshark
+    network_mode: none

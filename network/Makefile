@@ -1,6 +1,7 @@
 virtualenv = .env
 python = python3
 elastic_compose = docker compose -f docker-compose-elastic.yml --profile filebeat
+tools_compose = docker compose -f docker-compose-tools.yml
 rita_compose = docker compose -f docker-compose-rita.yml
 
 .PHONY: help
@@ -23,7 +24,7 @@ python-requires: $(virtualenv)
 	. $(virtualenv)/bin/activate && python -m pip install requests
 
 zeek-interactive-shell:
-	docker run -it --rm -v "$$PWD"/pcap:/pcap:ro -v "$$PWD"/output:/output -w /output reuteras/container-zeek /bin/bash
+	$(tools_compose) run --rm -v "$$PWD"/pcap:/pcap:ro -v "$$PWD"/output:/output zeek /bin/bash
 
 zeek-zeek2es-import: .env python-requires es-up
 	. $(virtualenv)/bin/activate && find output -name "*.log" -exec python zeek2es.py {} \;
@@ -71,14 +72,13 @@ rita-open-report:
 	xdg-open reports/$(shell ls -rt reports/ | tail -1)/pcaps/index.html 2> /dev/null || true
 
 image-pull:
-	docker pull reuteras/container-zeek || true
-	docker pull reuteras/container-alpine-network:latest || true
+	$(tools_compose) pull zeek || true
+	$(tools_compose) build --pull tshark || true
 	$(elastic_compose) pull || true
 
 image-rm:
 	$(elastic_compose) down --rmi all || true
-	docker rmi reuteras/container-zeek || true
-	docker rmi reuteras/container-alpine-network:latest || true
+	$(tools_compose) down --rmi all || true
 
 update-zeek2es:
 	curl -o zeek2es.py -s https://raw.githubusercontent.com/corelight/zeek2es/master/zeek2es.py && chmod +x zeek2es.py

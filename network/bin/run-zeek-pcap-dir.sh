@@ -1,30 +1,28 @@
 #!/bin/bash
+# Merge all files in pcap/ and create Zeek logs in output/, or as JSON in
+# output-json/ if the first argument is json.
 
-COUNT=$(find pcap -type f | wc -l | awk '{print $1}')
+# shellcheck source=network/bin/tools.sh
+source "$(dirname "${0}")/tools.sh"
 
-[[ ! -d input ]] && mkdir input
-[[ -e input/input.pcap ]] && rm -f input/input.pcap
+files=()
+for file in pcap/* ; do
+    [[ -f "${file}" ]] && files+=("/pcap/$(basename "${file}")")
+done
 
-function run_container() {
-    docker run --rm -v "${PWD}"/input:/input -v "${PWD}"/pcap:/pcap:ro reuteras/container-alpine-network mergecap -w input/input.pcap pcap/*
-}
-
-if [[ ${COUNT} -gt 1 ]]; then
-    if docker images -a | grep -E ^reuteras/container-alpine-network > /dev/null 2>&1 ; then
-        run_container
-    else
-        echo "No reuteras/container-alpine-network container. Pull."
-        docker pull reuteras/container-alpine-network
-        run_container
-    fi
-else
-    cp pcap/* input/input.pcap
-fi
-
-if [[ "${1}" == "json" ]]; then
-    docker run -it --rm -v "${PWD}"/input:/pcap:ro -v "${PWD}/output-json":/output -v "${PWD}/config/local.zeek:/opt/zeek/share/zeek/site/local.zeek" -w /output reuteras/container-zeek zeek -C -r "/pcap/input.pcap" local
-else
-    docker run -it --rm -v "${PWD}"/input:/pcap:ro -v "${PWD}/output":/output -w /output reuteras/container-zeek zeek -C -r "/pcap/input.pcap"
+if [[ ${#files[@]} -eq 0 ]]; then
+    echo "Error: no files in pcap/"
+    exit 1
 fi
 
 rm -rf input
+mkdir input
+trap 'rm -rf input' EXIT
+
+run_tshark "${PWD}/pcap" mergecap -w - "${files[@]}" > input/input.pcap || exit 1
+
+if [[ "${1}" == "json" ]]; then
+    run_zeek "${PWD}/input" "${PWD}/output-json" -r /pcap/input.pcap local
+else
+    run_zeek "${PWD}/input" "${PWD}/output" -r /pcap/input.pcap
+fi

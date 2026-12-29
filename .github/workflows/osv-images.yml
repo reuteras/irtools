@@ -25,6 +25,7 @@ name: osv-images
       # Submodules and everything else that goes into the images
       - "loki/**"
       - "memory/generate_profiles/**"
+      - "network/tshark/**"
       - ".github/workflows/osv-images.yml"
       - "ci/osv-scanner/Dockerfile"
   workflow_dispatch:
@@ -46,6 +47,8 @@ jobs:
             dockerfile: "loki/Dockerfile"
           - context: "memory/generate_profiles"
             dockerfile: "memory/generate_profiles/Dockerfile"
+          - context: "network/tshark"
+            dockerfile: "network/tshark/Dockerfile"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
