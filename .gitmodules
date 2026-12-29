@@ -1,0 +1,16 @@
+[submodule "loki/Loki"]
+	path = loki/Loki
+	url = https://github.com/Neo23x0/Loki.git
+	shallow = true
+[submodule "loki/signature-base"]
+	path = loki/signature-base
+	url = https://github.com/Neo23x0/signature-base.git
+	shallow = true
+[submodule "memory/generate_profiles/dwarf2json"]
+	path = memory/generate_profiles/dwarf2json
+	url = https://github.com/volatilityfoundation/dwarf2json.git
+	shallow = true
+[submodule "memory/generate_profiles/volatility"]
+	path = memory/generate_profiles/volatility
+	url = https://github.com/volatilityfoundation/volatility.git
+	shallow = true

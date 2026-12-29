@@ -5,7 +5,7 @@ services:
       - db:/data/db/
 
   rita:
-    image: quay.io/activecm/rita:${VERSION:-latest}
+    image: quay.io/activecm/rita:v4.8.2
     links:
       - db:localhost
     volumes:
