@@ -9,7 +9,9 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "javaobj-py3>=0.6.1",
     "pylint",
+    "pytest>=9.2.0",
 ]
 
 [tool.uv]

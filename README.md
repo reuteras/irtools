@@ -37,3 +37,9 @@ uv run urlscan.py <url> [<url> ...]
 ```
 
 Screenshots are saved in `images`. Scans are `unlisted` by default. Use `--visibility private` for sensitive URLs, or `--visibility public` to share the scan with everyone.
+
+## Tests
+
+```bash
+uv run --project urlscan pytest tests
+```

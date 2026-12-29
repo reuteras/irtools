@@ -61,6 +61,19 @@ jobs:
           docker build --pull -f "$DOCKERFILE" -t osv-images/target "$CONTEXT"
           docker save -o "$RUNNER_TEMP/image.tar" osv-images/target
 
+      # Catches submodule updates that build but break Loki or its rules
+      - name: Run a Loki scan
+        if: matrix.context == 'loki'
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/evidence"
+          echo "clean file" > "$RUNNER_TEMP/evidence/file.txt"
+          docker run --rm -v "$RUNNER_TEMP/evidence:/evidences:ro" \
+            osv-images/target -p /evidences --noprocscan --dontwait 2>&1 |
+            tee "$RUNNER_TEMP/loki.log"
+          grep -E "Initialized [1-9][0-9]* Yara rules" "$RUNNER_TEMP/loki.log"
+          grep -F "Results: 0 alerts" "$RUNNER_TEMP/loki.log"
+
       - name: Scan image
         env:
           DOCKERFILE: ${{ matrix.dockerfile }}
