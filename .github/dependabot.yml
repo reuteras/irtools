@@ -61,6 +61,14 @@ updates:
     cooldown:
       default-days: 7
 
+  # Loki, signature-base, dwarf2json and volatility
+  - package-ecosystem: "gitsubmodule"
+    directory: "/"
+    schedule:
+      interval: "daily"
+    cooldown:
+      default-days: 7
+
   # The "docker" ecosystem only reads Dockerfiles; images in compose files need this one
   - package-ecosystem: "docker-compose"
     directories:

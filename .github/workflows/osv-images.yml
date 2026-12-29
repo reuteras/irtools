@@ -22,6 +22,9 @@ name: osv-images
   pull_request:
     paths:
       - "**/Dockerfile"
+      # Submodules and everything else that goes into the images
+      - "loki/**"
+      - "memory/generate_profiles/**"
       - ".github/workflows/osv-images.yml"
       - "ci/osv-scanner/Dockerfile"
   workflow_dispatch:
@@ -47,6 +50,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          submodules: true
 
       - name: Build image
         env:
