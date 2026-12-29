@@ -66,7 +66,7 @@ filebeat.modules:
     var.paths: ["/usr/share/filebeat/logs/ntp.log"]
   ocsp:
     enabled: true
-    var.paths: ["/usr/share/filebeat/logs/oscp.log"]
+    var.paths: ["/usr/share/filebeat/logs/ocsp.log"]
   pe:
     enabled: true
     var.paths: ["/usr/share/filebeat/logs/pe.log"]
