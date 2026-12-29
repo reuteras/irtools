@@ -11,7 +11,7 @@ function run_container() {
 }
 
 
-if [[ ${COUNT} -gt 1 ]]; then
+if [[ ${COUNT} -ge 1 ]]; then
     if docker images -a | grep -E ^reuteras/container-alpine-network > /dev/null 2>&1 ; then
         run_container
     else

@@ -15,6 +15,10 @@ import requests
 # pylint: disable=W0622
 from rich import print
 
+# New scans return 404 until the screenshot is ready.
+MAX_SCREENSHOT_ATTEMPTS = 60
+SCREENSHOT_RETRY_DELAY = 2
+
 
 def read_configuration(config_file):
     """Read configuration file."""
@@ -45,32 +49,46 @@ def get_one_image(checked_url, image_url, uuid):
         else:
             Path.unlink(f"images/{uuid}.png")
             print(f"[red]Blank image[/red] for {checked_url}. Image removed.")
-    elif status_code == 404:
-        sleep(2)
     return status_code
 
 
 def get_images(uuids):
-    """Get images from urlscan.io."""
-    for uuid in uuids:
-        checked_url = uuids[uuid]
+    """Get images from urlscan.io. Return True if all were fetched."""
+    success = True
+    for uuid, checked_url in uuids.items():
         image_url = f"https://urlscan.io/screenshots/{uuid}.png"
-        status_code = 404
-        while status_code == 404:
-            status_code = get_one_image(checked_url, image_url, uuid)
+        for attempt in range(MAX_SCREENSHOT_ATTEMPTS):
+            if attempt:
+                sleep(SCREENSHOT_RETRY_DELAY)
+            try:
+                status_code = get_one_image(checked_url, image_url, uuid)
+            except requests.RequestException as error:
+                status_code = type(error).__name__
+            if status_code != 404:
+                break
+        if status_code != 200:
+            print(
+                f"[red]No screenshot[/red] for {checked_url} ({status_code}). "
+                f"See https://urlscan.io/result/{uuid}/"
+            )
+            success = False
+    return success
 
 
-def urlscan_submission(url, urlscan_key):
-    """Submit url to urlscan."""
-    scan_type = "public"
+def urlscan_submission(url, urlscan_key, visibility):
+    """Submit url to urlscan. Return an empty dict on failure."""
     headers = {"API-Key": urlscan_key, "Content-Type": "application/json"}
-    data = {"url": url, "visibility": scan_type}
-    response = requests.post(
-        "https://urlscan.io/api/v1/scan/",
-        headers=headers,
-        data=json.dumps(data),
-        timeout=10,
-    )
+    data = {"url": url, "visibility": visibility}
+    try:
+        response = requests.post(
+            "https://urlscan.io/api/v1/scan/",
+            headers=headers,
+            data=json.dumps(data),
+            timeout=10,
+        )
+    except requests.RequestException as error:
+        print(f"[red]URLSCAN: Failed to submit {url}: {type(error).__name__}[/red]")
+        return {}
     if response.status_code == 200:
         print(f"[green]Submitted {url}[/green]")
     elif response.status_code == 429:
@@ -79,8 +97,10 @@ def urlscan_submission(url, urlscan_key):
         )
         return {}
     else:
-        print("[red]URLSCAN: Encountered an unknown API error. Quitting.[/red]")
-        sys.exit()
+        print(
+            f"[red]URLSCAN: API error {response.status_code} submitting {url}.[/red]"
+        )
+        return {}
     uuid = response.json()["uuid"]
     return {uuid: url}
 
@@ -92,9 +112,15 @@ def main():
     parser.add_argument(
         "urls", metavar="urls", type=str, nargs="+", help="urls to check"
     )
+    parser.add_argument(
+        "--visibility",
+        choices=["public", "unlisted", "private"],
+        default="unlisted",
+        help="who can see the scan on urlscan.io (default: %(default)s)",
+    )
 
-    config = read_configuration("urlscan.conf")
     args = parser.parse_args()
+    config = read_configuration("urlscan.conf")
 
     if not Path("images").is_dir():
         Path("images").mkdir()
@@ -102,12 +128,18 @@ def main():
     urls = args.urls
     urlscan_apikey = config.get("urlscan", "apikey")
 
+    success = True
     for url in urls:
-        urlscan_result = urlscan_submission(url, urlscan_apikey)
-        if urlscan_result != {}:
+        urlscan_result = urlscan_submission(url, urlscan_apikey, args.visibility)
+        if urlscan_result:
             uuids.update(urlscan_result)
+        else:
+            success = False
 
-    get_images(uuids)
+    if not get_images(uuids):
+        success = False
+    if not success:
+        sys.exit(1)
 
 
 if __name__ == "__main__":

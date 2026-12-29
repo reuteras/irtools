@@ -22,5 +22,5 @@ RUN apt-get update && \
 
 HEALTHCHECK CMD ["test", "-f", "/opt/Loki/loki.py"]
 
-#ENTRYPOINT [ "/usr/bin/python3", "/opt/Loki/loki.py" ]
+ENTRYPOINT [ "/usr/bin/python3", "/opt/Loki/loki.py" ]
 CMD ["--help"]

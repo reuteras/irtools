@@ -129,6 +129,14 @@ if __name__ == "__main__":
 
     print("[*] Post-processing folders to pull out listener usage information")
     for folder in created_folders:
+        missing = [
+            name
+            for name in ("c2info.csv", "sessions.csv")
+            if not path.isfile(path.join(folder, name))
+        ]
+        if missing:
+            print(f"[*] Skipping {folder}: no {' or '.join(missing)}")
+            continue
         with open(path.join(folder, "c2info.csv"), newline="") as c2file:
             c2info = csv.DictReader(c2file)
             with open(path.join(folder, "sessions.csv"), newline="") as session_file:
@@ -148,7 +156,7 @@ if __name__ == "__main__":
                     usage_list = [v for k, v in c2_usage.items()]
                     if len(usage_list) > 0:
                         writer = csv.DictWriter(
-                            csvfile, fieldnames=usage_list[0].keys()
+                            csvfile, fieldnames=["bid", "domains", "opened"]
                         )
 
                         writer.writeheader()
