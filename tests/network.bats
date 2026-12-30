@@ -1,9 +1,6 @@
 #!/usr/bin/env bats
 # Tests for network/bin. They run on a copy in a temporary directory, with a
 # stub for docker that writes the files Zeek and tshark would write.
-#
-# Bugs that are not fixed yet have a test named "known bug: ...", which checks
-# the wrong result. Change it to the right one together with the fix.
 # shellcheck disable=SC2016 # code for the stub is in single quotes
 
 setup() {
@@ -27,7 +24,10 @@ while [[ $# -gt 0 ]]; do
     shift
 done
 program=$1
-[[ "${FAIL:-}" != "$program" ]] || exit 1
+if [[ "${FAIL:-}" == "$program" ]]; then
+    [[ -z "${output:-}" ]] || touch "$output/partial.log"
+    exit 1
+fi
 # A pcap file here has its start time as content.
 last=${*: -1}
 case "$program" in
@@ -71,12 +71,11 @@ dns.2026-01-03-06:07:08.log" ]
     [ "$(grep -c "docker created" "$CALLS")" -eq 0 ]
 }
 
-@test "process-pcaps: logs with the same name are not overwritten" {
+@test "process-pcaps: two logs with the same name are an error" {
     cp pcap/a.pcap "pcap/b c.pcap"
     run bin/process-pcaps.sh pcap
     [ "$status" -eq 1 ]
     [[ "$output" == *"Log exists! logs/conn.2026-01-02-03:04:05.log"* ]]
-    [ "$(cat "logs/conn.2026-01-02-03:04:05.log")" = "conn zeek -C -r /pcap/a.pcap" ]
 }
 
 @test "process-pcaps: wrong arguments and earlier results stop it" {
@@ -98,13 +97,15 @@ dns.2026-01-03-06:07:08.log" ]
     [ ! -s "$CALLS" ]
 }
 
-@test "known bug: process-pcaps: a failed run stops the next one" {
+@test "process-pcaps: a failed run can be started again" {
+    # Zeek writes some logs before it fails.
     FAIL=zeek run bin/process-pcaps.sh pcap
     [ "$status" -eq 1 ]
     [ "$(wc -l <"$CALLS")" -eq 1 ]
+    [ -z "$(ls output)" ]
     run bin/process-pcaps.sh pcap
-    [ "$status" -eq 1 ] # should be 0
-    [[ "$output" == *"Log dir exists"* ]]
+    [ "$status" -eq 0 ]
+    [ "$(find output -type f | wc -l)" -eq 4 ]
 }
 
 @test "run-zeek-pcap-dir: all files are merged first" {
@@ -164,12 +165,19 @@ b c.pcap.tshark-phs" ]
     grep -q 192.0.2.1 rita.yaml
 }
 
-@test "known bug: c2: a range leaves a broken configuration" {
-    run bin/c2.sh <<<10.0.0.0/8
-    [ "$status" -ne 0 ] # should be 0
-    grep -q CHANGEME rita.yaml
-    # The next run takes the file for a finished one.
-    run bin/c2.sh <<<192.0.2.1
-    [ "$status" -eq 0 ]
-    grep -q CHANGEME rita.yaml
+@test "c2: ranges and IPv6 addresses" {
+    for value in 10.0.0.0/8 2001:db8::/32 2001:db8::1; do
+        run bin/c2.sh <<<"$value"
+        [ "$status" -eq 0 ]
+        grep -qx "    - $value" rita.yaml
+        rm rita.yaml
+    done
+}
+
+@test "c2: other values are an error, and no file is written" {
+    for value in "" example.com "10.0.0.0/8|x" "1.2.3.4 5"; do
+        run bin/c2.sh <<<"$value"
+        [ "$status" -eq 1 ]
+        [ ! -e rita.yaml ]
+    done
 }

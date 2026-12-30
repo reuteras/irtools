@@ -36,6 +36,15 @@ else
     mkdir "${LOG_DIR}"
 fi
 
+# Remove the results of a failed run, so that it can be started again. The
+# directory output was empty when this run started.
+cleanup() {
+    local status=$?
+    rm -rf "${LOG_DIR}"
+    [[ "${status}" -eq 0 ]] || rm -f output/*
+}
+trap cleanup EXIT
+
 # Process pcaps in directory.
 for pcap in "${PCAP_DIR}"/* ; do
     pcap_basename=$(basename "$pcap")
@@ -53,4 +62,3 @@ done
 
 # Move files to output directory for use in other scripts
 cp "${LOG_DIR}"/* output || exit 1
-rm -rf "${LOG_DIR}"

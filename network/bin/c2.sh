@@ -4,11 +4,9 @@
 
 read -r -p "Enter C2 IP: " c2
 
-cp config/rita-default.yaml rita.yaml
-
-# Difference in sed on macOS and Linux?
-if [[ $(uname) == "Darwin" ]]; then
-    sed -i '' -e "s/CHANGEME/${c2}/" rita.yaml
-else
-    sed -i'' -e "s/CHANGEME/${c2}/" rita.yaml
+if [[ ! "${c2}" =~ ^[0-9a-fA-F.:]+(/[0-9]+)?$ ]]; then
+    echo "Error: not an IP address or range: ${c2}" >&2
+    exit 1
 fi
+
+sed -e "s|CHANGEME|${c2}|" config/rita-default.yaml > rita.yaml
