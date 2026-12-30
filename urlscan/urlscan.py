@@ -14,6 +14,7 @@ import requests
 
 # pylint: disable=W0622
 from rich import print
+from rich.markup import escape
 
 # New scans return 404 until the screenshot is ready.
 MAX_SCREENSHOT_ATTEMPTS = 60
@@ -45,10 +46,10 @@ def get_one_image(checked_url, image_url, uuid):
             sha256 = hashlib.sha256(data).hexdigest()
         # If not a blank page
         if sha256 != "8a8a7e22837dbbf5fae83d0a9306297166408cd8c72b3ec88668c4430310568b":
-            print(f"RESULT {checked_url}: {image_url} and images/{uuid}.png")
+            print(f"RESULT {escape(checked_url)}: {image_url} and images/{uuid}.png")
         else:
             Path.unlink(f"images/{uuid}.png")
-            print(f"[red]Blank image[/red] for {checked_url}. Image removed.")
+            print(f"[red]Blank image[/red] for {escape(checked_url)}. Image removed.")
     return status_code
 
 
@@ -68,7 +69,7 @@ def get_images(uuids):
                 break
         if status_code != 200:
             print(
-                f"[red]No screenshot[/red] for {checked_url} ({status_code}). "
+                f"[red]No screenshot[/red] for {escape(checked_url)} ({status_code}). "
                 f"See https://urlscan.io/result/{uuid}/"
             )
             success = False
@@ -87,18 +88,18 @@ def urlscan_submission(url, urlscan_key, visibility):
             timeout=10,
         )
     except requests.RequestException as error:
-        print(f"[red]URLSCAN: Failed to submit {url}: {type(error).__name__}[/red]")
+        print(f"[red]URLSCAN: Failed to submit {escape(url)}: {type(error).__name__}[/red]")
         return {}
     if response.status_code == 200:
-        print(f"[green]Submitted {url}[/green]")
+        print(f"[green]Submitted {escape(url)}[/green]")
     elif response.status_code == 429:
         print(
-            f"[red]URLSCAN: We somehow exceeded an API limit checking url {url}.[/red]"
+            f"[red]URLSCAN: We somehow exceeded an API limit checking url {escape(url)}.[/red]"
         )
         return {}
     else:
         print(
-            f"[red]URLSCAN: API error {response.status_code} submitting {url}.[/red]"
+            f"[red]URLSCAN: API error {response.status_code} submitting {escape(url)}.[/red]"
         )
         return {}
     uuid = response.json()["uuid"]

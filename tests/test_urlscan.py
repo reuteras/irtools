@@ -139,10 +139,23 @@ def test_failed_screenshot_does_not_stop_the_others(api, monkeypatch, failure):
     assert [p.name for p in Path("images").iterdir()] == ["u2.png"]
 
 
-@pytest.mark.xfail(strict=True, reason="Known bug: rich reads [...] in URLs as markup")
 @pytest.mark.parametrize("url", ["http://a.example/[/x]", "http://a.example/?a[b]=1"])
 def test_brackets_in_urls(api, monkeypatch, capsys, url):
     api.posts = [Response(200, "u1")]
     api.gets = [Response(200)]
     assert run(monkeypatch, url) == 0
-    assert f"Submitted {url}" in capsys.readouterr().out
+    output = capsys.readouterr().out
+    assert f"Submitted {url}" in output
+    assert f"RESULT {url}:" in output
+
+
+@pytest.mark.parametrize("failure", [Response(400), Response(429), requests.Timeout()])
+def test_brackets_in_failed_urls(api, monkeypatch, capsys, failure):
+    url = "http://a.example/[/x]"
+    api.posts = [failure]
+    assert run(monkeypatch, url) == 1
+    assert url in capsys.readouterr().out
+    api.posts = [Response(200, "u1")]
+    api.gets = [Response(500)]
+    assert run(monkeypatch, url) == 1
+    assert f"No screenshot for {url}" in capsys.readouterr().out
