@@ -2,6 +2,7 @@
 
 import json
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 import requests
@@ -114,3 +115,34 @@ def test_help_works_without_configuration(tmp_path, monkeypatch, capsys):
 def test_missing_configuration(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     assert run(monkeypatch, "http://a.example") == 1
+
+
+def test_blank_screenshot_is_removed(api, monkeypatch, capsys):
+    blank = "8a8a7e22837dbbf5fae83d0a9306297166408cd8c72b3ec88668c4430310568b"
+    monkeypatch.setattr(
+        urlscan.hashlib,
+        "sha256",
+        lambda data: SimpleNamespace(hexdigest=lambda: blank if data == b"b" else "0"),
+    )
+    api.posts = [Response(200, "u1"), Response(200, "u2")]
+    api.gets = [Response(200, content=b"b"), Response(200)]
+    assert run(monkeypatch, "http://a.example", "http://b.example") == 0
+    assert [p.name for p in Path("images").iterdir()] == ["u2.png"]
+    assert "Blank image for http://a.example" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("failure", [Response(500), requests.ConnectionError()])
+def test_failed_screenshot_does_not_stop_the_others(api, monkeypatch, failure):
+    api.posts = [Response(200, "u1"), Response(200, "u2")]
+    api.gets = [failure, Response(200)]
+    assert run(monkeypatch, "http://a.example", "http://b.example") == 1
+    assert [p.name for p in Path("images").iterdir()] == ["u2.png"]
+
+
+@pytest.mark.xfail(strict=True, reason="Known bug: rich reads [...] in URLs as markup")
+@pytest.mark.parametrize("url", ["http://a.example/[/x]", "http://a.example/?a[b]=1"])
+def test_brackets_in_urls(api, monkeypatch, capsys, url):
+    api.posts = [Response(200, "u1")]
+    api.gets = [Response(200)]
+    assert run(monkeypatch, url) == 0
+    assert f"Submitted {url}" in capsys.readouterr().out

@@ -72,6 +72,23 @@ jobs:
           enable-cache: false
       - run: uv run --locked --project urlscan pytest tests
 
+  # Unit tests (tests/*.bats) for network/bin. A stub replaces docker.
+  bats:
+    name: bats
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install bats
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bats
+      - run: bats tests/
+
   # Catches submodule updates that build but break Loki or its rules.
   # signature-base updates are auto-merged once this passes.
   loki:
@@ -103,7 +120,7 @@ jobs:
   checks-passed:
     name: Checks passed
     if: always()
-    needs: [build, test, loki]
+    needs: [build, test, bats, loki]
     runs-on: ubuntu-latest
     permissions: {}
     steps:

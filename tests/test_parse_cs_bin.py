@@ -1,11 +1,14 @@
 """Tests for bin/parse_cs_bin.py, run as a script on serialized Java maps."""
 
 import csv
+import runpy
 import shutil
 import subprocess
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
+import javaobj
 import pytest
 
 SCRIPT = Path(__file__).parent.parent / "bin" / "parse_cs_bin.py"
@@ -75,3 +78,34 @@ def test_corrupt_file_is_reported(logs):
     result = run()
     assert "Error processing file: logs/server/targets.bin" in result.stdout
     assert len(read("c2usage.csv")) == 2
+
+
+def run_with(monkeypatch, data):
+    """Run the script with this data in place of the decoded .bin files."""
+    monkeypatch.setattr(javaobj, "loads", lambda _bytes: data)
+    monkeypatch.setattr("sys.argv", ["parse_cs_bin.py", "logs"])
+    runpy.run_path(str(SCRIPT), run_name="__main__")
+
+
+def test_archives(logs, monkeypatch):
+    """Archives are a list, with names and values in turn in each entry."""
+    for file in logs.iterdir():
+        file.unlink()
+    (logs / "archives.bin").touch()
+    first = ["", "type", "task", "when", "1", "data", "a,b"]
+    second = ["", "type", "note", "when", "2", "bid", "7"]
+    run_with(
+        monkeypatch,
+        [SimpleNamespace(annotations=first), SimpleNamespace(annotations=second)],
+    )
+    assert read("archives.csv") == [
+        {"type": "task", "when": "1", "data": "a,b", "bid": ""},
+        {"type": "note", "when": "2", "data": "", "bid": "7"},
+    ]
+
+
+def test_unknown_files_are_ignored(logs):
+    (logs / "other.bin").write_bytes(b"x")
+    result = run()
+    assert "Error" not in result.stdout
+    assert not Path("export/logs_server/other.csv").exists()
