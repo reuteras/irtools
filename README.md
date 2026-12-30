@@ -44,6 +44,12 @@ Screenshots are saved in `images`. Scans are `unlisted` by default. Use `--visib
 uv run --project urlscan pytest tests
 ```
 
+The scripts in `network/bin` are tested with [bats](https://github.com/bats-core/bats-core), and a stub instead of Docker. Run them on Linux:
+
+```bash
+bats tests/
+```
+
 ## Roadmap
 
 Planned work and ideas are in [ROADMAP.md](ROADMAP.md).
